@@ -1,10 +1,9 @@
 #!/home/ktingos/.venvs/planner-ppo/bin/python
 
 from planner_gym.adaptive_planner_env import AdaptivePlannerEnv
-from extractor_network import NavFeatExtractor
-from planner_gym.wrappers import with_rollout_boundary
+from planner_training.extractor_network import NavFeatExtractor
+from planner_training.wrappers import with_rollout_boundary
 from stable_baselines3 import PPO
-from functools import wraps
 
 import gymnasium as gym
 
