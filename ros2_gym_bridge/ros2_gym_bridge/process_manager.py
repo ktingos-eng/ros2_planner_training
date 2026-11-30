@@ -30,7 +30,9 @@ class ProcessManager(Node):
             try:
                 self._bringup = sp.Popen(
                     ["ros2", "launch", "tbot3_webots", "bringup.launch.py"],
-                    start_new_session=True
+                    start_new_session=True,
+                    stdout=sp.DEVNULL,
+                    stderr=sp.STDOUT
                 )
             except OSError:
                 self._bringup = None
@@ -63,7 +65,9 @@ class ProcessManager(Node):
             try:
                 self._planner = sp.Popen(
                     ["ros2", "launch", "ros2_dwa_pso", "demo_dwa_pso.launch.py"],
-                    start_new_session=True
+                    start_new_session=True,
+                    stdout=sp.DEVNULL,
+                    stderr=sp.STDOUT
                 )
             except OSError:
                 self._planner = None
