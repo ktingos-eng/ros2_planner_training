@@ -399,4 +399,3 @@ class AdaptivePlannerEnv(gym.Env):
             raise OSError("Could not shutdown the environment")
         finally:
             self.executor.shutdown()
-            exit()
