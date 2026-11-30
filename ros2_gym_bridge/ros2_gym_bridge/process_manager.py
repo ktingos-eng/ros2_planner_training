@@ -80,7 +80,7 @@ class ProcessManager(Node):
                     self.get_node_names_and_namespaces()
                 )
 
-                if set("/dwa_pso_planner").issubset(node_list):
+                if "/dwa_pso_planner" in node_list:
                     return True
                                 
                 time.sleep(0.1)
