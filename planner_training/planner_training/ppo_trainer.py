@@ -18,13 +18,14 @@ def main():
     env = create_env(rollout_steps=ROLLOUT_STEPS)
 
     model = PPO(
-        policy = 'MlpPolicy',
+        policy = 'MultiInputPolicy',
         env = env,
+        device='cpu',
         n_steps = ROLLOUT_STEPS,
         batch_size=60,
         n_epochs=10,
         policy_kwargs = {
-            'feature_class_extractor': NavFeatExtractor,
+            'features_extractor_class': NavFeatExtractor,
             'net_arch': []
         },
         verbose=1
