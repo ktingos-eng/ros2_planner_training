@@ -241,9 +241,11 @@ class AdaptivePlannerEnv(gym.Env):
     # Returns reward value + terminated flag
     def _get_reward(self, obs, info) -> tuple[float, bool]:
         if obs['distance'] <= self.params['eps_goal']:
+            print("Goal reached. Terminating episode.")
             return 100.0, True
         
         if self._collision(info) or self._stagnation(info):
+            print("Robot stuck. Terminating episode.")
             return -30.0, True
 
         return 0.0, False
@@ -327,8 +329,9 @@ class AdaptivePlannerEnv(gym.Env):
             self.pm_node.run_planner()
 
     def reset(self, seed: Optional[int] = None, options: Optional[dict] = None):
+        print("Reseting simulation ...")
         self._total_shutdown()
-        self.ss_node.last_sub_time = None
+        self.ss_node.clear_sync_state()
 
         max_tries = 20
         for attempt in range(max_tries):
@@ -341,17 +344,22 @@ class AdaptivePlannerEnv(gym.Env):
             raise RuntimeError(f'Failed to start bringup after {max_tries} attempts.')
 
         # Wait for data to become available
-        timeout = 5.0
+        timeout = 80.0
         start = time.monotonic()
-        while not self.ss_node.data_available:
-            if not rclpy.ok():
-                raise RuntimeError("ROS shutdown while waiting for data")
+        try:
+            while not self.ss_node.data_available:
+                if not rclpy.ok():
+                    raise RuntimeError("ROS shutdown while waiting for data")
 
-            if time.monotonic() - start >= timeout:
-                raise RuntimeError(f'Waiting for data timed out after {timeout} seconds.')
+                if time.monotonic() - start >= timeout:
+                    raise RuntimeError(f'Waiting for data timed out after {timeout} seconds.')
 
-            time.sleep(0.1)
+                time.sleep(0.1)
 
+            print("Data connection established.")
+        except KeyboardInterrupt as exc:
+            raise RuntimeError("Interrupted by Ctrl+C while waiting for data") from exc
+        
         # Reset count & stagnation starter
         self.step_count = 0
         self._stag_start = None

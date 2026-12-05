@@ -27,6 +27,8 @@ class RbtWrapper(gym.Wrapper):
                 truncated = True
                 info = {**info, "rollout_boundary": True}
 
+            print(f"Reached {self.total_step_count} steps; Truncating episode.")
+
         return obs, reward, terminated, truncated, info
 
 
