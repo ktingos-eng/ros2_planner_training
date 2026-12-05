@@ -3,6 +3,7 @@
 from planner_gym.adaptive_planner_env import AdaptivePlannerEnv
 from planner_training.extractor_network import NavFeatExtractor
 from planner_training.wrappers import with_rollout_boundary
+from stable_baselines3.common.callbacks import ProgressBarCallback
 from stable_baselines3 import PPO
 
 import gymnasium as gym
@@ -32,7 +33,10 @@ def main():
     )
 
     try:
-        model.learn(total_timesteps=ROLLOUT_STEPS * NUM_ROLLOUTS)
+        model.learn(
+            total_timesteps=ROLLOUT_STEPS * NUM_ROLLOUTS,
+            progress_bar=True
+        )
         model.save("planner_ppo")
     finally:
         env.close()
