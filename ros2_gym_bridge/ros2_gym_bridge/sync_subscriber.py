@@ -76,4 +76,9 @@ class SyncSubscriber(Node):
             return False
 
         return time.monotonic() - self.last_sub_time < self.timeout
-        
+
+    def clear_sync_state(self):
+        with self._ats.lock:
+            for queue in self._ats.queues:
+                queue.clear()
+            self.last_sub_time = None
