@@ -103,8 +103,8 @@ class ProcessManager(Node):
             try:
                 self._bringup.send_signal(signal.SIGINT)
                 self._bringup.wait(timeout=10.0)
-            except OSError:
-                self._bringup = None
+            except sp.TimeoutExpired:
+                self.get_logger().warning("Bringup did not exit within 10s after SIGINT.")
                 return False
 
         timeout = 30.0
@@ -134,8 +134,8 @@ class ProcessManager(Node):
             try:
                 self._planner.send_signal(signal.SIGINT)
                 self._planner.wait(timeout=10.0)
-            except OSError:
-                self._planner = None
+            except sp.TimeoutExpired:
+                self.get_logger().warning("Planner did not exit within 10s after SIGINT.")
                 return False
 
         timeout = 30.0
@@ -164,3 +164,4 @@ class ProcessManager(Node):
             node_list.add(f"{ns.rstrip('/')}/{name}")
 
         return node_list
+    
