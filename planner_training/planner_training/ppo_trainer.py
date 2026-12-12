@@ -27,7 +27,9 @@ def main():
         n_epochs=10,
         policy_kwargs = {
             'features_extractor_class': NavFeatExtractor,
-            'net_arch': []
+            'share_features_extractor': False,
+            'net_arch': [],
+            'log_std_init': 0.0
         },
         verbose=1
     )
