@@ -27,7 +27,6 @@ class AdaptivePlannerEnv(gym.Env):
         super().__init__()
 
         ######### TBD PARAMS #########
-        self._w_step = 0.1
         self._w_min = 0.1
         self._w_max = 10.0
         self._step_time = 2.0
@@ -38,6 +37,9 @@ class AdaptivePlannerEnv(gym.Env):
         self._STAG_TIMEOUT = 10.0
 
         self._MAX_STEPS = 300
+
+        self._RESTRICT_WEIGHT_VARIANCE = False
+        self._MAX_WEIGHT_VAR = 0.5
         ##############################
 
         # Init stagnation time as None
@@ -134,35 +136,35 @@ class AdaptivePlannerEnv(gym.Env):
         # Action Space
         self._ACT_LIMITS = self._calculate_action_limits(self._WEIGHTS_DEF)
 
-        min_offsets = np.array(
-            [self._ACT_LIMITS[key]['min'] for key in self._ACT_LIMITS.keys()],
-            dtype=np.int64
-        )
-        max_offsets = np.array(
-            [self._ACT_LIMITS[key]['max'] for key in self._ACT_LIMITS.keys()],
-            dtype=np.int64
-        )
-
-        self.action_space = gym.spaces.MultiDiscrete(
-            max_offsets - min_offsets + 1
+        self.action_space = gym.spaces.Box(
+            low=np.array(
+                [v['min'] for v in self._ACT_LIMITS.values()],
+                dtype=np.float32
+            ),
+            high=np.array(
+                [v['max'] for v in self._ACT_LIMITS.values()],
+                dtype=np.float32
+            ),
+            dtype=np.float32
         )
 
     def __del__(self):
         self.close()
 
     def _calculate_action_limits(self, w: dict) -> dict:
-        # Lowest possible weights: weight step s
-        # Reduction limit for weight w: -(w/s-1)
-        min_tick = round(self._w_min / self._w_step)
-        max_tick = round(self._w_max / self._w_step)
-
         wl = {}
-        for key, value in w.items():
-            base_tick = round(value / self._w_step)
+        min_w = self._w_min
+        max_w = self._w_max
+        for key in w.keys():
+            if self._RESTRICT_WEIGHT_VARIANCE:
+                min_w = max(w[key] * (1 - self._MAX_WEIGHT_VAR), self._w_min)
+                max_w = min(w[key] * (1 + self._MAX_WEIGHT_VAR), self._w_max)
+
             wl[key] = {
-                'min': min_tick - base_tick,
-                'max': max_tick - base_tick,
+                'min': min_w - w[key],
+                'max': max_w - w[key]
             }
+            
         return wl
 
     def _get_obs(self):
@@ -315,14 +317,12 @@ class AdaptivePlannerEnv(gym.Env):
 
         return dis_goal, theta_goal
 
-    def _map_actions(self, action: NDArray[np.int64]) -> dict:
-        it = 0
-        n_act = dict()
-        for key, lims in self._ACT_LIMITS.items():
-            n_act[key] = lims['min'] + action[it]
-            it+=1
-
-        return n_act
+    def _map_actions(self, action: NDArray[np.float32]) -> dict:
+        w = {}
+        for i, (key, w_def) in enumerate(self._WEIGHTS_DEF.items()):
+            w[key] = w_def + action[i]
+            
+        return w
 
     def navigate(self):
         if self.pm_node._bringup is not None:
@@ -360,9 +360,13 @@ class AdaptivePlannerEnv(gym.Env):
         except KeyboardInterrupt as exc:
             raise RuntimeError("Interrupted by Ctrl+C while waiting for data") from exc
         
-        # Reset count & stagnation starter
+        # Reset parameters
         self.step_count = 0
         self._stag_start = None
+        self.weights = self._WEIGHTS_DEF.copy()
+        self.wp_node.set_weights(
+            self._get_weights_msg(self.weights)
+        )
 
         obs = self._get_obs()
         info = self._get_info()
@@ -370,13 +374,7 @@ class AdaptivePlannerEnv(gym.Env):
         return obs, info
 
     def step(self, action):
-        weights_msg: Optional[DynamicWeights] = None
-
-        action_mapped = self._map_actions(action)
-        # Calculate and set new weights
-        for key, w0 in self._WEIGHTS_DEF.items():
-            n = action_mapped[key]
-            self.weights[key] = w0 + n * self._w_step
+        self.weights = self._map_actions(action)
 
         weights_msg = self._get_weights_msg(self.weights)
         self.wp_node.set_weights(weights_msg)
