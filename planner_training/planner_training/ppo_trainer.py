@@ -24,6 +24,7 @@ def main():
     model = PPO(
         policy = 'MultiInputPolicy',
         env = env,
+        gamma=0.99,
         device='cpu',
         n_steps = ROLLOUT_STEPS,
         batch_size=60,
