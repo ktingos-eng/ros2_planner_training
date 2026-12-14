@@ -33,7 +33,7 @@ def main():
             'features_extractor_class': NavFeatExtractor,
             'share_features_extractor': False,
             'net_arch': [],
-            'log_std_init': 0.0
+            'log_std_init': -0.6931
         },
         verbose=1
     )
