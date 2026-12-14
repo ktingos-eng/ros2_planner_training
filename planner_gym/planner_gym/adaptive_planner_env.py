@@ -218,6 +218,8 @@ class AdaptivePlannerEnv(gym.Env):
         if self.metrics is None:
             dis_goal, theta_goal = self._calculate_metrics()
             return {
+                'x': self.odom.pose.pose.position.x,
+                'y': self.odom.pose.pose.position.y,
                 'v': self.odom.twist.twist.linear.x,
                 'w': self.odom.twist.twist.angular.z,
                 'theta': theta_goal,
@@ -227,6 +229,8 @@ class AdaptivePlannerEnv(gym.Env):
             }
         else:
             return {
+                'x': self.odom.pose.pose.position.x,
+                'y': self.odom.pose.pose.position.y,
                 'v': self.odom.twist.twist.linear.x,
                 'w': self.odom.twist.twist.angular.z,
                 'theta': self.metrics.theta_goal,
@@ -245,7 +249,7 @@ class AdaptivePlannerEnv(gym.Env):
         if obs['distance'] <= self.params['eps_goal']:
             print("Goal reached. Terminating episode.")
             return 100.0, True
-        
+
         if self._collision(info) or self._stagnation(info):
             print("Robot stuck. Terminating episode.")
             return -30.0, True
