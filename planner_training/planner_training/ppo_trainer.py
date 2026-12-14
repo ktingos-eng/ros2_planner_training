@@ -2,13 +2,16 @@
 
 from planner_gym.adaptive_planner_env import AdaptivePlannerEnv
 from planner_training.extractor_network import NavFeatExtractor
-from planner_gym.wrappers import with_rollout_boundary
 from stable_baselines3.common.callbacks import ProgressBarCallback
 from stable_baselines3 import PPO
+
+from planner_gym.wrappers import with_rollout_boundary
+from planner_gym.wrappers import dynamic_reward
 
 import gymnasium as gym
 
 @with_rollout_boundary
+@dynamic_reward
 def create_env() -> gym.Env:
     return AdaptivePlannerEnv()
 
