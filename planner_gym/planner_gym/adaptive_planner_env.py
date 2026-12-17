@@ -30,7 +30,7 @@ class AdaptivePlannerEnv(gym.Env):
         self._w_min = 0.1
         self._w_max = 10.0
         self._step_time = 2.0
-        self._thr_cost = 80
+        self._thr_cost = 60
 
         # Stagnation control
         self._EPS_V = 1e-3
